@@ -11,7 +11,10 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  intl: ^0.19.0
+  # Pinned to whatever the Flutter SDK's own flutter_localizations requires
+  # (checked against the CI runner's stable-channel SDK — see the CI job
+  # log if this ever mismatches again after a Flutter upgrade).
+  intl: ^0.20.2
   cupertino_icons: ^1.0.6
 
 dev_dependencies:
