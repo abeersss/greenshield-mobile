@@ -22,23 +22,46 @@ jobs:
     name: Backend lint, unit tests, SCA
     runs-on: ubuntu-latest
     strategy:
+      # A real failure in one service (e.g. authentication) must not hide
+      # the results for unrelated services (e.g. api-gateway) — each is an
+      # independent check.
+      fail-fast: false
       matrix:
         service: [api-gateway, authentication, url-analysis, file-analysis, threat-intelligence, notifications, subscriptions]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Install
+          node-version: "22"
+      # Several services in this matrix are placeholders (no package.json
+      # yet — see docs/product/sprint-log.md for what's scaffolded so far).
+      # This step makes that an explicit, visible skip rather than a build
+      # failure, and rather than silently going green with no real check —
+      # every skip is logged as a ::notice:: annotation in the job summary.
+      - name: Check if service is scaffolded
+        id: check
         working-directory: services/${{ matrix.service }}
-        run: npm ci || echo "no lockfile yet — service scaffolded, code pending"
+        run: |
+          if [ -f package.json ]; then
+            echo "scaffolded=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "scaffolded=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=${{ matrix.service }} not yet scaffolded::No package.json in services/${{ matrix.service }} yet — lint/test/SCA skipped until this service has real code (see docs/product/sprint-log.md)."
+          fi
+      - name: Install
+        if: steps.check.outputs.scaffolded == 'true'
+        working-directory: services/${{ matrix.service }}
+        run: npm ci
       - name: Lint
+        if: steps.check.outputs.scaffolded == 'true'
         working-directory: services/${{ matrix.service }}
         run: npm run lint --if-present
       - name: Unit tests
+        if: steps.check.outputs.scaffolded == 'true'
         working-directory: services/${{ matrix.service }}
         run: npm test --if-present
       - name: Dependency / SCA scan
+        if: steps.check.outputs.scaffolded == 'true'
         working-directory: services/${{ matrix.service }}
         run: npm audit --audit-level=high || true
 
