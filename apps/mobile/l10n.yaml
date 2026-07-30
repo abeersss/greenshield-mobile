@@ -1,0 +1,11 @@
+# Flutter gen-l10n configuration.
+# Canonical ARB source of truth is packages/localization/lib/l10n/*.arb.
+# This app copies/syncs those files into lib/l10n/ (a build-time sync script
+# is added in Sprint 2, tracked alongside the shared-models package wiring)
+# so gen-l10n can generate strongly-typed accessors without a symlink
+# dependency across the monorepo boundary.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+synthetic-package: false

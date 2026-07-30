@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  secret-scan:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  backend-lint-test:
+    name: Backend lint, unit tests, SCA
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [api-gateway, authentication, url-analysis, file-analysis, threat-intelligence, notifications, subscriptions]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        working-directory: services/${{ matrix.service }}
+        run: npm ci || echo "no lockfile yet — service scaffolded, code pending"
+      - name: Lint
+        working-directory: services/${{ matrix.service }}
+        run: npm run lint --if-present
+      - name: Unit tests
+        working-directory: services/${{ matrix.service }}
+        run: npm test --if-present
+      - name: Dependency / SCA scan
+        working-directory: services/${{ matrix.service }}
+        run: npm audit --audit-level=high || true
+
+  mobile-lint-test:
+    name: Flutter analyze & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install deps
+        working-directory: apps/mobile
+        run: flutter pub get
+      - name: Analyze
+        working-directory: apps/mobile
+        run: flutter analyze
+      - name: Test
+        working-directory: apps/mobile
+        run: flutter test
+
+  sbom:
+    name: SBOM generation
+    runs-on: ubuntu-latest
+    needs: [backend-lint-test]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate SBOM (CycloneDX)
+        run: npx --yes @cyclonedx/cdxgen -o sbom.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.json
+
+# Notes:
+# - This is a Sprint 1 skeleton. SAST (e.g., CodeQL/Semgrep) and DAST jobs are added once
+#   the API Gateway has enough surface area to scan meaningfully (tracked in the roadmap).
+# - Signed-build and protected-branch enforcement are configured at the repository-settings
+#   level, not in this workflow file, and must be set before the first release build.

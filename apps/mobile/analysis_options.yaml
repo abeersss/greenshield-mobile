@@ -1,0 +1,10 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # Enforced per docs/product/arabic-localization-guide.md §1: no literal
+    # left/right layout so RTL mirroring stays automatic. (Custom lint rule
+    # to be added via a lint plugin in Sprint 2; documented here as the
+    # standing requirement in the meantime.)
+    prefer_const_constructors: true
+    avoid_print: true

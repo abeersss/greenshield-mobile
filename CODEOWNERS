@@ -1,0 +1,8 @@
+# CODEOWNERS — placeholder pending team assignment by the product owner.
+# Once individual engineers/roles are assigned, map paths to owners, e.g.:
+# apps/mobile/android/  @android-security-engineer
+# apps/mobile/ios/      @ios-security-engineer
+# services/             @backend-cloud-architect
+# docs/compliance/      @app-store-compliance-specialist @google-play-policy-specialist
+# docs/privacy/         @privacy-engineer @data-protection-legal-analyst
+*   @product-owner

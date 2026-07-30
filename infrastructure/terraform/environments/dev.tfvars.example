@@ -1,0 +1,13 @@
+# Example dev-environment variables. Copy to dev.tfvars (gitignored) once
+# the hosting region and cloud account are finalized — see Risk R1 in
+# docs/product/phase0-foundations.md. Do not run `terraform apply` against
+# any account until that decision, and the backend.tf remote-state bucket,
+# are both confirmed.
+
+environment = "dev"
+region      = "eu-central-1" # placeholder, revisit for GCC data-residency
+project_tags = {
+  project = "greenshield-mobile"
+  owner   = "green-trust-ai"
+  env     = "dev"
+}

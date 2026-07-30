@@ -1,0 +1,73 @@
+# Local development environment only — never used for staging/prod, which
+# are provisioned via infrastructure/terraform/ once the hosting region and
+# account are finalized (see Risk R1). Run from the repo root:
+#
+#   docker compose -f infrastructure/docker/docker-compose.dev.yml up --build
+#
+# This brings up Postgres, Redis, the Authentication service, and the API
+# Gateway wired together, so Sprint 2's guest-session flow
+# (mobile client → Gateway → Auth service → Postgres) can be exercised
+# end-to-end locally.
+
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: greenshield
+      POSTGRES_PASSWORD: greenshield
+      POSTGRES_DB: greenshield_auth
+    ports:
+      - "5432:5432"
+    volumes:
+      - greenshield_pg_data:/var/lib/postgresql/data
+      # Auto-applies the initial schema on first container start only —
+      # Postgres only runs *.sql in this directory when the data volume is
+      # empty. Later migrations are applied explicitly, not through this
+      # mechanism (see the Authentication service README).
+      - ../../services/authentication/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U greenshield"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  authentication:
+    build:
+      context: ../../services/authentication
+    ports:
+      - "8081:8081"
+    environment:
+      PORT: 8081
+      DATABASE_URL: postgres://greenshield:greenshield@postgres:5432/greenshield_auth
+      # Local-dev-only secret. Every non-local environment must inject this
+      # from a secret manager — never a literal value in a committed file.
+      JWT_SECRET: local-dev-only-secret-do-not-use-elsewhere
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-gateway:
+    build:
+      context: ../../services/api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      AUTH_SERVICE_URL: http://authentication:8081
+    depends_on:
+      - authentication
+
+volumes:
+  greenshield_pg_data:

@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Environment / secrets — never commit real values, only *.env.example
+.env
+.env.*
+!.env.example
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!**/environments/*.tfvars.example
+
+# IDE / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Test/coverage output
+coverage/
+*.log
