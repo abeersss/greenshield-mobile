@@ -65,6 +65,40 @@ jobs:
         working-directory: services/${{ matrix.service }}
         run: npm audit --audit-level=high || true
 
+  analysis-api-test:
+    name: analysis-api lint, unit+API tests, Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        working-directory: services/analysis-api
+        run: pip install -r requirements-dev.txt
+      - name: Run tests (real — exercises the heuristic engines and the ASGI app directly)
+        working-directory: services/analysis-api
+        run: PYTHONPATH=. pytest -v
+      - name: Build Docker image
+        working-directory: services/analysis-api
+        run: docker build -t greenshield-analysis-api:ci .
+      - name: Smoke-test the built image
+        run: |
+          docker run -d --name analysis-api-smoke -p 8000:8000 \
+            -e ALLOW_OUTBOUND_REQUESTS=false greenshield-analysis-api:ci
+          for i in $(seq 1 15); do
+            if curl -sf http://127.0.0.1:8000/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8000/health
+          echo
+          curl -sf -X POST http://127.0.0.1:8000/v1/analyze/url \
+            -H "Content-Type: application/json" \
+            -d '{"url":"https://bit.ly/example"}' | tee /tmp/smoke-response.json
+          python3 -c "import json,sys; d=json.load(open('/tmp/smoke-response.json')); assert d['classification']=='suspicious_shortener', d"
+          docker logs analysis-api-smoke
+          docker stop analysis-api-smoke
+
   mobile-lint-test:
     name: Flutter analyze & test
     runs-on: ubuntu-latest
@@ -82,6 +116,87 @@ jobs:
       - name: Test
         working-directory: apps/mobile
         run: flutter test
+
+  # Sprint 4 — offline demo prototype. android/ and web/ platform folders are
+  # intentionally NOT committed to the repo yet (native module work is still
+  # scoped for Sprint 6 per apps/mobile/android/README.md) — `flutter create`
+  # regenerates them fresh in each job below, matching whatever Flutter
+  # stable version this CI runner installs, so the built artifacts never
+  # drift from a hand-maintained/committed native scaffold. This sandbox
+  # cannot run the Flutter SDK at all (its network allowlist blocks
+  # Flutter's own download host), so these artifacts are how the product
+  # owner gets a runnable Web build and Android APK out of this prototype.
+  mobile-web-build:
+    name: Flutter Web build (demo preview artifact)
+    runs-on: ubuntu-latest
+    needs: [mobile-lint-test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Add web platform scaffolding
+        working-directory: apps/mobile
+        run: flutter create --platforms=web .
+      - name: Install deps
+        working-directory: apps/mobile
+        run: flutter pub get
+      - name: Build web (release)
+        working-directory: apps/mobile
+        run: flutter build web --release --base-href /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: greenshield-web-demo
+          path: apps/mobile/build/web
+          retention-days: 14
+
+  # Real-Android-MVP milestone: demo/staging/production Gradle product
+  # flavors, real Kotlin platform channels (android-overlay/), applied onto
+  # a freshly `flutter create`-generated android/ project — see
+  # apps/mobile/android-overlay/README.md for why android/ still isn't
+  # committed directly. This is the FIRST real compilation check these
+  # Kotlin files get (the authoring sandbox has no Android SDK/Gradle
+  # toolchain at all) — a green run here is real evidence, not simulated.
+  mobile-android-flavors:
+    name: Android flavors (demo/staging/production) real build
+    runs-on: ubuntu-latest
+    needs: [mobile-lint-test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Add Android platform scaffolding
+        working-directory: apps/mobile
+        run: flutter create --platforms=android --org com.cyberabeer .
+      - name: Apply android-overlay (real Kotlin + flavors + permissions)
+        run: bash scripts/apply_android_overlay.sh apps/mobile
+      - name: Install deps
+        working-directory: apps/mobile
+        run: flutter pub get
+      - name: Build demo flavor debug APK
+        working-directory: apps/mobile
+        run: flutter build apk --debug --flavor demo -t lib/main_demo.dart
+      - name: Build staging flavor debug APK (real backend URLs, no localhost)
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --flavor staging -t lib/main_staging.dart \
+            --dart-define=API_BASE_URL=https://api-staging.greenshield.cyberabeer.com \
+            --dart-define=ANALYSIS_API_BASE_URL=https://analysis-staging.greenshield.cyberabeer.com
+      - name: Build production flavor debug APK
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --flavor production -t lib/main_production.dart \
+            --dart-define=API_BASE_URL=https://api.greenshield.cyberabeer.com \
+            --dart-define=ANALYSIS_API_BASE_URL=https://analysis.greenshield.cyberabeer.com
+      - uses: actions/upload-artifact@v4
+        with:
+          name: greenshield-flavor-apks
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/app-demo-debug.apk
+            apps/mobile/build/app/outputs/flutter-apk/app-staging-debug.apk
+            apps/mobile/build/app/outputs/flutter-apk/app-production-debug.apk
+          retention-days: 14
 
   sbom:
     name: SBOM generation

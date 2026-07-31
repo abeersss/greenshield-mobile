@@ -23,6 +23,15 @@ class AppConfig {
 
   static const String apiBaseUrl = String.fromEnvironment("API_BASE_URL", defaultValue: "");
 
+  /// Base URL for the real-Android-MVP analysis-api (services/analysis-api —
+  /// a separate Python/FastAPI service, NOT routed through the NestJS API
+  /// Gateway in this MVP slice; see services/analysis-api/README.md for why).
+  /// Same "no hardcoded default, fail loudly" rule as [apiBaseUrl] — a
+  /// staging/production build that forgets to pass this must refuse to
+  /// silently fall back to localhost, per the real-MVP requirement that "no
+  /// localhost endpoint may remain in staging builds".
+  static const String analysisApiBaseUrl = String.fromEnvironment("ANALYSIS_API_BASE_URL", defaultValue: "");
+
   /// Call during app startup (e.g. before the first network call is made).
   /// Throws with a clear message rather than letting the app silently fail
   /// every request or fall back to a hardcoded host.
@@ -32,6 +41,24 @@ class AppConfig {
         "API_BASE_URL was not set at build time. Pass it via "
         "--dart-define=API_BASE_URL=<url> — see docs/product/domain-and-service-map.md "
         "for the value to use per environment. Refusing to guess a default.",
+      );
+    }
+  }
+
+  /// Called from staging/production entrypoints only — the demo flavor never
+  /// calls a real backend, so it never needs this asserted.
+  static void assertAnalysisApiConfigured() {
+    if (analysisApiBaseUrl.isEmpty) {
+      throw StateError(
+        "ANALYSIS_API_BASE_URL was not set at build time for a non-demo flavor. "
+        "Pass it via --dart-define=ANALYSIS_API_BASE_URL=<url>. Refusing to fall "
+        "back to localhost or any hardcoded host in a staging/production build.",
+      );
+    }
+    if (analysisApiBaseUrl.contains("localhost") || analysisApiBaseUrl.contains("127.0.0.1")) {
+      throw StateError(
+        "ANALYSIS_API_BASE_URL resolves to localhost/127.0.0.1, which is not allowed "
+        "in a staging/production build. Pass the real deployed staging/production URL.",
       );
     }
   }

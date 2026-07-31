@@ -1,0 +1,788 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GreenShield Analysis API",
+    "description": "Real staging URL/text scam-analysis service. Rule-based evidence engine \u2014 no hard-coded verdicts, no AI-issued primary verdicts.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "description": "Liveness \u2014 process is up. Never checks dependencies (that's /ready).",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Ready",
+        "description": "Readiness \u2014 dependencies this process actually needs are reachable.\n\nThis MVP slice has no hard dependency on Postgres/Redis yet (URL/text\nanalysis is stateless), so readiness currently mirrors liveness. Once\n/v1/reports persists to Postgres, this must actually ping it and return\n503 on failure \u2014 tracked as a follow-up, called out explicitly rather\nthan silently reporting ready=true for an unchecked dependency.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ready Ready Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analyze/url": {
+      "post": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Analyze Url Endpoint",
+        "operationId": "analyze_url_endpoint_v1_analyze_url_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UrlAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlAnalysisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analyze/text": {
+      "post": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Analyze Text Endpoint",
+        "operationId": "analyze_text_endpoint_v1_analyze_text_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextAnalysisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Create Report",
+        "operationId": "create_report_v1_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAccepted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Get Job",
+        "description": "File-analysis jobs are async (upload -> scan -> result); URL/text\nanalysis is synchronous and never creates a job row. This endpoint only\nserves the async file-analysis path, which is NOT implemented in this\nMVP slice (Workstream covers URL/text; file-analysis backend work is a\ndocumented follow-up, not silently faked here).",
+        "operationId": "get_job_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Job V1 Jobs  Job Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/user/data": {
+      "delete": {
+        "tags": [
+          "user-data"
+        ],
+        "summary": "Delete User Data",
+        "description": "Deletes all data this service holds for the calling user.\n\nThis MVP slice's /v1/analyze/url and /v1/analyze/text endpoints are\nanonymous (no user identifier is ever stored against a report), so there\nis genuinely nothing user-scoped to delete here yet \u2014 this is a real\nlimitation, documented rather than returning a fabricated success count.\nOnce authenticated requests start tagging reports with a hashed user ID,\nthis must actually delete those rows.",
+        "operationId": "delete_user_data_v1_user_data_delete",
+        "parameters": [
+          {
+            "name": "x-user-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete User Data V1 User Data Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Classification": {
+        "type": "string",
+        "enum": [
+          "benign",
+          "suspicious_shortener",
+          "suspicious_homograph",
+          "suspicious_credential_harvesting",
+          "suspicious_brand_mismatch",
+          "malformed",
+          "unable_to_determine"
+        ],
+        "title": "Classification"
+      },
+      "EvidenceItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "description_en": {
+            "type": "string",
+            "title": "Description En"
+          },
+          "description_ar": {
+            "type": "string",
+            "title": "Description Ar"
+          },
+          "weight": {
+            "type": "integer",
+            "title": "Weight",
+            "description": "Signed contribution to the heuristic score; not a verdict by itself"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "description_en",
+          "description_ar",
+          "weight"
+        ],
+        "title": "EvidenceItem"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ProviderResult": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "available"
+        ],
+        "title": "ProviderResult"
+      },
+      "RedirectHop": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Code"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "RedirectHop"
+      },
+      "ReportAccepted": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "title": "Report Id"
+          },
+          "accepted_at": {
+            "type": "string",
+            "title": "Accepted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "accepted_at"
+        ],
+        "title": "ReportAccepted"
+      },
+      "ReportRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "\"url\", \"text\", or \"file\""
+          },
+          "normalized_value_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Value Hash",
+            "description": "SHA-256 of the reported value, never the raw value"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Severity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ReportRequest"
+      },
+      "ScamCategory": {
+        "type": "string",
+        "enum": [
+          "urgency",
+          "threats",
+          "credential_or_otp_request",
+          "payment_request",
+          "bank_impersonation",
+          "government_impersonation",
+          "delivery_scam",
+          "job_scam",
+          "investment_scam",
+          "prize_scam",
+          "account_suspension",
+          "whatsapp_verification_scam",
+          "suspicious_link"
+        ],
+        "title": "ScamCategory"
+      },
+      "Severity": {
+        "type": "string",
+        "enum": [
+          "safe",
+          "low",
+          "medium",
+          "high",
+          "critical",
+          "unable_to_determine"
+        ],
+        "title": "Severity"
+      },
+      "TextAnalysisRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "language_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Hint",
+            "description": "\"ar\", \"en\", or omitted for auto-detect"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TextAnalysisRequest"
+      },
+      "TextAnalysisResponse": {
+        "properties": {
+          "detected_language": {
+            "type": "string",
+            "title": "Detected Language"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/ScamCategory"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/TextEvidenceItem"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "embedded_urls": {
+            "items": {
+              "$ref": "#/components/schemas/UrlAnalysisResponse"
+            },
+            "type": "array",
+            "title": "Embedded Urls"
+          },
+          "recommended_actions_en": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Actions En"
+          },
+          "recommended_actions_ar": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Actions Ar"
+          },
+          "analysis_timestamp": {
+            "type": "string",
+            "title": "Analysis Timestamp"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detected_language",
+          "severity",
+          "confidence",
+          "categories",
+          "evidence",
+          "embedded_urls",
+          "recommended_actions_en",
+          "recommended_actions_ar",
+          "analysis_timestamp",
+          "limitations"
+        ],
+        "title": "TextAnalysisResponse"
+      },
+      "TextEvidenceItem": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ScamCategory"
+          },
+          "description_en": {
+            "type": "string",
+            "title": "Description En"
+          },
+          "description_ar": {
+            "type": "string",
+            "title": "Description Ar"
+          },
+          "matched_pattern": {
+            "type": "string",
+            "title": "Matched Pattern",
+            "description": "Which detector fired; never the raw matched user substring, to avoid logging PII"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "description_en",
+          "description_ar",
+          "matched_pattern"
+        ],
+        "title": "TextEvidenceItem"
+      },
+      "UrlAnalysisRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "UrlAnalysisRequest"
+      },
+      "UrlAnalysisResponse": {
+        "properties": {
+          "normalized_url": {
+            "type": "string",
+            "title": "Normalized Url"
+          },
+          "final_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Url"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/Classification"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "redirect_chain": {
+            "items": {
+              "$ref": "#/components/schemas/RedirectHop"
+            },
+            "type": "array",
+            "title": "Redirect Chain"
+          },
+          "provider_results": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderResult"
+            },
+            "type": "array",
+            "title": "Provider Results"
+          },
+          "recommended_actions_en": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Actions En"
+          },
+          "recommended_actions_ar": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Actions Ar"
+          },
+          "analysis_timestamp": {
+            "type": "string",
+            "title": "Analysis Timestamp"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "normalized_url",
+          "severity",
+          "confidence",
+          "classification",
+          "evidence",
+          "redirect_chain",
+          "provider_results",
+          "recommended_actions_en",
+          "recommended_actions_ar",
+          "analysis_timestamp",
+          "limitations"
+        ],
+        "title": "UrlAnalysisResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

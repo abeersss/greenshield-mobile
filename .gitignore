@@ -29,4 +29,13 @@ build/
 
 # Test/coverage output
 coverage/
+coverage_html/
+.coverage
 *.log
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.sqlite3
+*.db

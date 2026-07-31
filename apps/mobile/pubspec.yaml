@@ -1,7 +1,7 @@
 name: greenshield_mobile
 description: "GreenShield Mobile — bilingual (Arabic/English) mobile cybersecurity and device-cleaning app."
 publish_to: "none"
-version: 0.1.0-sprint1
+version: 0.1.0-sprint4
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -11,11 +11,28 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # SDK package (ships with Flutter itself, no pub.dev version resolution
+  # risk) used only for usePathUrlStrategy() so Flutter Web gets clean,
+  # bookmarkable per-screen URLs instead of "/#/...".
+  flutter_web_plugins:
+    sdk: flutter
   # Pinned to whatever the Flutter SDK's own flutter_localizations requires
   # (checked against the CI runner's stable-channel SDK — see the CI job
   # log if this ever mismatches again after a Flutter upgrade).
   intl: ^0.20.2
   cupertino_icons: ^1.0.6
+  # Official Dart-team package (dart.dev/tools/pub/packages), used by
+  # RealProtectRepository to call the staging/production analysis-api.
+  # Chosen over a hand-rolled HttpClient wrapper because it is the one HTTP
+  # package reliable enough to not need a native platform-channel escape
+  # hatch, per the real-Android-MVP brief's "use a package where reliable"
+  # guidance.
+  http: ^1.2.2
+  # Real ML Kit barcode/QR scanning (Workstream 4). Wraps CameraX + Google
+  # ML Kit on Android — a reliable, actively-maintained plugin, so this is
+  # used directly rather than hand-writing a native camera+ML Kit platform
+  # channel from scratch.
+  mobile_scanner: ^5.2.3
 
 dev_dependencies:
   flutter_test:
@@ -25,3 +42,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/branding/
