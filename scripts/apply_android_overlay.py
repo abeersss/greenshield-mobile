@@ -95,6 +95,14 @@ def _apply_gradle_flavors_groovy(path: Path) -> None:
     text = path.read_text()
     insertion = f"""
     {MARKER}
+    // AGP 8+ gates per-flavor resValue() behind this build feature, off by
+    // default -- confirmed against AGP's own BaseVariantFactory source and a
+    // real CI failure ("Product Flavor demo contains custom resource
+    // values, but the feature is disabled.") that only surfaces once this
+    // block actually reaches real Gradle configuration.
+    buildFeatures {{
+        resValues true
+    }}
     flavorDimensions "environment"
     productFlavors {{
         demo {{
@@ -123,6 +131,14 @@ def _apply_gradle_flavors_kts(path: Path) -> None:
     text = path.read_text()
     insertion = f"""
     {MARKER}
+    // AGP 8+ gates per-flavor resValue() behind this build feature, off by
+    // default -- confirmed against AGP's own BaseVariantFactory source and a
+    // real CI failure ("Product Flavor demo contains custom resource
+    // values, but the feature is disabled.") that only surfaces once this
+    // block actually reaches real Gradle configuration.
+    buildFeatures {{
+        resValues = true
+    }}
     flavorDimensions += "environment"
     productFlavors {{
         create("demo") {{
