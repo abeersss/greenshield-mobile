@@ -156,7 +156,14 @@ class _RealQrScannerBodyState extends State<_RealQrScannerBody> {
         MobileScanner(
           controller: _controller,
           onDetect: _onDetect,
-          errorBuilder: (context, error) {
+          // MobileScannerErrorBuilder (mobile_scanner 5.2.3) is
+          // Widget Function(BuildContext, MobileScannerException, Widget?)
+          // — three parameters, not two. Confirmed against the real
+          // package source at that exact pinned version (this sandbox has
+          // no pub.dev access to check a dependency's API any other way);
+          // a real `flutter analyze` run in CI caught the two-parameter
+          // mismatch this file previously had.
+          errorBuilder: (context, error, child) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) setState(() => _startError = error);
             });
