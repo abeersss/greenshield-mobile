@@ -1,6 +1,15 @@
-import { Injectable, Logger } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { HttpService } from "@nestjs/axios";
+import { AxiosError } from "axios";
 import { firstValueFrom } from "rxjs";
 
 export interface IssuedToken {
@@ -39,6 +48,55 @@ export class AuthClientService {
       this.http.post<IssuedToken>(`${this.baseUrl}/auth/guest`)
     );
     return response.data;
+  }
+
+  async registerWithEmail(email: string, password: string): Promise<IssuedToken> {
+    try {
+      const response = await firstValueFrom(
+        this.http.post<IssuedToken>(`${this.baseUrl}/auth/register/email`, { email, password })
+      );
+      return response.data;
+    } catch (err) {
+      throw this.translateUpstreamError(err as AxiosError, "register");
+    }
+  }
+
+  async loginWithEmail(email: string, password: string): Promise<IssuedToken> {
+    try {
+      const response = await firstValueFrom(
+        this.http.post<IssuedToken>(`${this.baseUrl}/auth/login/email`, { email, password })
+      );
+      return response.data;
+    } catch (err) {
+      throw this.translateUpstreamError(err as AxiosError, "login");
+    }
+  }
+
+  /**
+   * Unlike validateToken (which fails closed and swallows every downstream
+   * error into `valid: false`, by design — an auth *check* must never treat
+   * "the auth service is unreachable" as "authenticated"), register/login
+   * are user-facing actions: the caller needs to know *why* it failed
+   * (duplicate email, wrong password, bad input) to show the right message.
+   * This maps the Authentication service's real HTTP status back onto the
+   * Gateway's response rather than collapsing every failure into one code.
+   */
+  private translateUpstreamError(err: AxiosError, action: "register" | "login"): HttpException {
+    const status = err.response?.status;
+    const upstreamMessage = (err.response?.data as { message?: string } | undefined)?.message;
+
+    if (status === 409) {
+      return new ConflictException(upstreamMessage ?? "An account with this email already exists.");
+    }
+    if (status === 401) {
+      return new UnauthorizedException(upstreamMessage ?? "Invalid email or password.");
+    }
+    if (status === 400) {
+      return new BadRequestException(upstreamMessage ?? "Invalid request.");
+    }
+
+    this.logger.error(`Authentication service ${action} call failed: ${err.message}`);
+    return new InternalServerErrorException("Unable to complete this request right now.");
   }
 
   async validateToken(token: string): Promise<TokenValidation> {

@@ -30,6 +30,11 @@ export class UserEntity {
   @Column({ name: "provider_subject", type: "varchar", length: 255, nullable: true })
   providerSubject!: string | null;
 
+  // Set only for authProvider === "email". A bcrypt hash — never plaintext,
+  // never a reversible encryption. Null for every federated provider.
+  @Column({ name: "password_hash", type: "varchar", length: 255, nullable: true })
+  passwordHash!: string | null;
+
   @Column({ name: "deletion_requested_at", type: "timestamptz", nullable: true })
   deletionRequestedAt!: Date | null;
 

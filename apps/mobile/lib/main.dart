@@ -7,6 +7,7 @@ import "package:flutter_localizations/flutter_localizations.dart";
 // hence the "l10n/" prefix here (a real CI failure caught this: the first
 // version of this import assumed the file landed next to main.dart).
 import "l10n/app_localizations.dart";
+import "theme/app_theme.dart";
 
 import "screens/home_screen.dart";
 import "screens/clean_screen.dart";
@@ -36,12 +37,15 @@ class GreenShieldApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: ThemeData(
-        // Provisional palette — see packages/design-system/tokens.json,
-        // pending brand sign-off (Phase 0 Assumption A9).
-        colorSchemeSeed: const Color(0xFF0F6B4C),
-        useMaterial3: true,
-      ),
+      // Real light/dark theming as of Sprint 3 — both built from
+      // packages/design-system/tokens.json, every color pair verified at
+      // WCAG 2.1 AA (see theme/app_theme.dart's doc comment and
+      // docs/product/sprint-log.md's Sprint 3 entry). Provisional palette
+      // pending brand sign-off (Phase 0 Assumption A9); follows the OS
+      // light/dark preference by default rather than forcing one mode.
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: const RootNavigation(),
     );
   }
