@@ -151,18 +151,37 @@ def _ensure_coroutines_dependency_groovy(text: str) -> str:
     if "kotlinx-coroutines-android" in text:
         return text
     dep_line = '    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"\n'
-    idx = text.index("\ndependencies {")
-    open_brace = text.index("{", idx)
-    return text[: open_brace + 1] + "\n" + dep_line + text[open_brace + 1 :]
+    anchor = "\ndependencies {"
+    if anchor in text:
+        idx = text.index(anchor)
+        open_brace = text.index("{", idx)
+        return text[: open_brace + 1] + "\n" + dep_line + text[open_brace + 1 :]
+    # No existing dependencies {} block to insert into -- append a new one.
+    # See the .kts sibling function below for why this path is real, not
+    # theoretical: a real CI run proved current Flutter's generated build
+    # file has no dependencies {} block at all.
+    return text.rstrip("\n") + "\n\ndependencies {\n" + dep_line + "}\n"
 
 
 def _ensure_coroutines_dependency_kts(text: str) -> str:
     if "kotlinx-coroutines-android" in text:
         return text
     dep_line = '    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")\n'
-    idx = text.index("\ndependencies {")
-    open_brace = text.index("{", idx)
-    return text[: open_brace + 1] + "\n" + dep_line + text[open_brace + 1 :]
+    anchor = "\ndependencies {"
+    if anchor in text:
+        idx = text.index(anchor)
+        open_brace = text.index("{", idx)
+        return text[: open_brace + 1] + "\n" + dep_line + text[open_brace + 1 :]
+    # A real CI run (`flutter create --platforms=android` on current stable
+    # Flutter, then this script) proved this assumption wrong: the
+    # Kotlin-DSL app/build.gradle.kts template
+    # (flutter/flutter@stable packages/flutter_tools/templates/app/
+    # android-kotlin.tmpl/app/build.gradle.kts.tmpl and the android-java.tmpl
+    # sibling, both checked directly against the real flutter/flutter repo)
+    # emits no dependencies {} block at all -- the Flutter Gradle plugin
+    # supplies Kotlin/Flutter dependencies itself now. Append a new block
+    # rather than assuming one exists to insert into.
+    return text.rstrip("\n") + "\n\ndependencies {\n" + dep_line + "}\n"
 
 
 def apply_manifest_permissions(mobile_dir: Path) -> None:
