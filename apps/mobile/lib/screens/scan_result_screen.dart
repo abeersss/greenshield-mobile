@@ -24,7 +24,7 @@ class ScanResultScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [const SimulatedTag(), const Spacer()]),
+                if (finding.isSimulated) Row(children: [const SimulatedTag(), const Spacer()]),
                 const SizedBox(height: 8),
                 Text(context.t(finding.title), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 10),

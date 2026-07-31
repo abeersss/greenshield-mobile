@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "../data/models.dart";
 import "../data/repositories.dart";
+import "../data/repository_exceptions.dart";
 import "../widgets/common_widgets.dart";
 
 class DuplicateContactsScreen extends StatefulWidget {
@@ -12,24 +13,54 @@ class DuplicateContactsScreen extends StatefulWidget {
 
 class _DuplicateContactsScreenState extends State<DuplicateContactsScreen> {
   List<ContactPair>? _pairs;
+  Object? _error;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_pairs == null) _load();
+    if (_pairs == null && _error == null) _load();
   }
 
   Future<void> _load() async {
-    final pairs = await RepositoryProvider.clean.getDuplicateContacts(context.appState.scenario);
-    if (!mounted) return;
-    setState(() => _pairs = pairs);
+    setState(() => _error = null);
+    try {
+      final pairs = await RepositoryProvider.clean.getDuplicateContacts(context.appState.scenario);
+      if (!mounted) return;
+      setState(() => _pairs = pairs);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Widget _errorState() {
+    if (_error is PermissionDeniedException) {
+      return RepositoryErrorState(
+        title: const Bi("Contacts access needed", "الوصول إلى جهات الاتصال مطلوب"),
+        body: const Bi(
+          "GreenShield needs permission to read your contacts to find duplicates. Nothing is changed until you confirm a merge.",
+          "يحتاج GreenShield إلى إذن لقراءة جهات اتصالك للعثور على المكررات. لا يتم تغيير أي شيء حتى تؤكد الدمج.",
+        ),
+        onRetry: _load,
+      );
+    }
+    return RepositoryErrorState(
+      title: const Bi("Couldn't scan contacts", "تعذّر فحص جهات الاتصال"),
+      body: const Bi(
+        "Something went wrong while scanning your contacts. Please try again.",
+        "حدث خطأ أثناء فحص جهات الاتصال. يرجى المحاولة مرة أخرى.",
+      ),
+      onRetry: _load,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return GsSubScaffold(
       title: context.t(const Bi("Duplicate contacts", "جهات اتصال مكررة")),
-      body: _pairs == null
+      body: _error != null
+          ? _errorState()
+          : _pairs == null
           ? const LoadingList()
           : _pairs!.isEmpty
               ? Center(child: Text(context.t(const Bi("No duplicate contacts found in this scenario", "لا توجد جهات اتصال مكررة في هذا السيناريو"))))

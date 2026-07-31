@@ -21,6 +21,18 @@ dependencies:
   # log if this ever mismatches again after a Flutter upgrade).
   intl: ^0.20.2
   cupertino_icons: ^1.0.6
+  # Official Dart-team package (dart.dev/tools/pub/packages), used by
+  # RealProtectRepository to call the staging/production analysis-api.
+  # Chosen over a hand-rolled HttpClient wrapper because it is the one HTTP
+  # package reliable enough to not need a native platform-channel escape
+  # hatch, per the real-Android-MVP brief's "use a package where reliable"
+  # guidance.
+  http: ^1.2.2
+  # Real ML Kit barcode/QR scanning (Workstream 4). Wraps CameraX + Google
+  # ML Kit on Android — a reliable, actively-maintained plugin, so this is
+  # used directly rather than hand-writing a native camera+ML Kit platform
+  # channel from scratch.
+  mobile_scanner: ^5.2.3
 
 dev_dependencies:
   flutter_test:

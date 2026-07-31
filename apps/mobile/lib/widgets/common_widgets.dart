@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "../config/flavor.dart";
 import "../data/models.dart";
 import "../state/app_state.dart";
 import "../theme/app_theme.dart";
@@ -16,11 +17,16 @@ extension BiContext on BuildContext {
 /// result can ever be mistaken for a real finding — requirement from the
 /// product owner's prototype brief, exact wording specified in both
 /// languages.
+///
+/// Renders nothing in the `staging`/`production` flavors — showing "Demo
+/// Mode – Results are simulated" over a REAL result would be actively
+/// misleading, which the real-Android-MVP milestone explicitly forbids.
 class DemoBanner extends StatelessWidget {
   const DemoBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
+    if (!FlavorConfig.isDemo) return const SizedBox.shrink();
     final brightness = Theme.of(context).brightness;
     final color = StatusColors.caution(brightness);
     return Container(
@@ -409,4 +415,57 @@ class LoadingList extends StatelessWidget {
   const LoadingList({super.key});
   @override
   Widget build(BuildContext context) => const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()));
+}
+
+/// Shown by a Real* repository's caller when the repository throws
+/// [PermissionDeniedException], [LimitedAccessException],
+/// [NativeFeatureUnavailableException], or a plain network/platform error —
+/// so "handle permission denial and limited access" (real-Android-MVP
+/// Definition of Real, #4) is an actual visible state, not a silent crash.
+class RepositoryErrorState extends StatelessWidget {
+  final Bi title;
+  final Bi body;
+  final Bi? actionLabel;
+  final VoidCallback? onAction;
+  final VoidCallback onRetry;
+  const RepositoryErrorState({
+    super.key,
+    required this.title,
+    required this.body,
+    required this.onRetry,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.info_outline, size: 40, color: Theme.of(context).colorScheme.error),
+            const SizedBox(height: 12),
+            Text(context.t(title), style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(context.t(body), style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                if (actionLabel != null && onAction != null)
+                  FilledButton(onPressed: onAction, child: Text(context.t(actionLabel!))),
+                OutlinedButton(
+                  onPressed: onRetry,
+                  child: Text(context.t(const Bi("Try again", "حاول مرة أخرى"))),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

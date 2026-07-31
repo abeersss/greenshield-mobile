@@ -1,11 +1,14 @@
-/// Shared data models for the GreenShield mock prototype.
+/// Shared data models used by BOTH the `demo` flavor's Mock* repositories
+/// and the `staging`/`production` flavors' Real* repositories (see
+/// lib/data/repositories.dart, lib/data/real_clean_repository.dart,
+/// lib/data/real_protect_repository.dart).
 ///
-/// EVERYTHING in this file describes DEMO data shapes only. No model here
-/// represents a real scan result — see docs/product/sprint-log.md's
-/// "Sprint 4 — offline demo prototype" entry for the standing rule that
-/// every value surfaced from these models must be visibly labeled DEMO or
-/// SIMULATION wherever it reaches the UI (requirement carried from the
-/// product owner's prototype brief).
+/// A value built from these models is demo/simulated content ONLY when it
+/// came from a `Mock*Repository` — every `ScanFinding` carries its own
+/// `isSimulated` flag for exactly this reason (`true` from Mock*, `false`
+/// from Real*). See docs/product/sprint-log.md's "Sprint 4 — offline demo
+/// prototype" entry for the original demo-only design, and the
+/// real-Android-MVP entry for how these same shapes now carry real data too.
 library;
 
 /// A tiny bilingual string pair. Used for MOCK DATA content only (contact

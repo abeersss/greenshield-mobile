@@ -2,6 +2,8 @@ import "package:flutter/material.dart";
 import "package:flutter_localizations/flutter_localizations.dart";
 import "package:flutter_web_plugins/url_strategy.dart";
 
+import "config/app_config.dart";
+import "config/flavor.dart";
 import "data/models.dart";
 import "state/app_state.dart";
 import "theme/app_theme.dart";
@@ -31,6 +33,24 @@ import "screens/account_deletion_screen.dart";
 import "screens/demo_scenario_screen.dart";
 
 void main() {
+  // Back-compat / default entrypoint — resolves to the demo flavor unless a
+  // --dart-define=FLAVOR=... was already passed. Real device/staging/CI runs
+  // should target main_staging.dart or main_production.dart instead (see
+  // those files and lib/config/flavor.dart), each of which calls
+  // [bootstrap] after setting the flavor explicitly.
+  bootstrap();
+}
+
+/// Shared startup path for every flavor entrypoint (main_demo.dart,
+/// main_staging.dart, main_production.dart). Call [FlavorConfig.setFlavor]
+/// BEFORE calling this, if overriding the --dart-define default.
+void bootstrap() {
+  // Fail loudly, before a single screen renders, if a non-demo flavor forgot
+  // to pass a real backend URL — never silently fall back to localhost or
+  // mock data in staging/production.
+  if (!FlavorConfig.usesMockData) {
+    AppConfig.assertAnalysisApiConfigured();
+  }
   // Gives Flutter Web clean, bookmarkable paths (e.g. /clean/duplicate-photos
   // instead of /#/clean/duplicate-photos) — used to screenshot every screen
   // by URL. Safe to call unconditionally: it's a no-op on non-web targets.
@@ -38,12 +58,11 @@ void main() {
   runApp(const GreenShieldApp());
 }
 
-/// Sprint 4 — offline demo prototype. Every route below reads from local
-/// mock data only (see lib/data/repositories.dart); nothing here requires
-/// Firebase, Google Cloud, or any paid developer account, per the product
-/// owner's explicit brief. `initialRoute` defaults to the splash screen for
-/// real usage; tests pass a different route to skip straight past the
-/// onboarding flow.
+/// `initialRoute` defaults to the splash screen for real usage; tests pass a
+/// different route to skip straight past the onboarding flow. Which
+/// repositories get constructed (Mock* vs Real*) is decided entirely by
+/// [FlavorConfig.usesMockData] inside `RepositoryProvider` — this widget
+/// itself has no flavor-specific branching.
 class GreenShieldApp extends StatefulWidget {
   final String initialRoute;
   final Locale initialLocale;

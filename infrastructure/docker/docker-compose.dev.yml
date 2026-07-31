@@ -75,5 +75,22 @@ services:
     depends_on:
       - authentication
 
+  # Real-Android-MVP milestone: rule-based URL/text scam analysis, called
+  # directly by the mobile app's staging flavor (not routed through the
+  # NestJS api-gateway in this MVP slice — see services/analysis-api/README.md
+  # for why this service is Python/FastAPI rather than NestJS).
+  analysis-api:
+    build:
+      context: ../../services/analysis-api
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: development
+      # Local dev only: real outbound redirect resolution is opt-in even
+      # here, so `docker compose up` never surprises a developer with live
+      # network calls to whatever URL they paste in for testing.
+      ALLOW_OUTBOUND_REQUESTS: "false"
+      DATABASE_URL: "sqlite:////tmp/greenshield_analysis_api.db"
+
 volumes:
   greenshield_pg_data:

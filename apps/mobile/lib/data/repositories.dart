@@ -1,4 +1,7 @@
+import "../config/flavor.dart";
 import "models.dart";
+import "real_clean_repository.dart";
+import "real_protect_repository.dart";
 
 /// Repository pattern for the whole prototype.
 ///
@@ -17,7 +20,11 @@ abstract class CleanRepository {
   Future<List<PhotoGroup>> getDuplicatePhotoGroups(DemoScenario scenario);
   Future<List<PhotoGroup>> getSimilarPhotoGroups(DemoScenario scenario);
   Future<List<ContactPair>> getDuplicateContacts(DemoScenario scenario);
-  Future<List<UnusedApp>> getUnusedApps(DemoScenario scenario);
+  /// [inactivityDays] is the inactivity-period filter (7/30/60/90/180, or a
+  /// user-entered custom value) — Real* implementations pass this straight
+  /// through to Android's UsageStatsManager query window; Mock* ignores it
+  /// and returns the same fixed demo dataset regardless.
+  Future<List<UnusedApp>> getUnusedApps(DemoScenario scenario, {int inactivityDays = 30});
 }
 
 abstract class ProtectRepository {
@@ -163,7 +170,7 @@ class MockCleanRepository implements CleanRepository {
   }
 
   @override
-  Future<List<UnusedApp>> getUnusedApps(DemoScenario scenario) async {
+  Future<List<UnusedApp>> getUnusedApps(DemoScenario scenario, {int inactivityDays = 30}) async {
     await Future.delayed(_networkDelay);
     if (scenario == DemoScenario.allSafe) {
       return const [
@@ -513,16 +520,55 @@ class MockSafetyScoreRepository implements SafetyScoreRepository {
   }
 }
 
-/// Single place every screen gets its repositories from. Swapping this one
-/// class's factory methods (e.g. to return `FirebaseCleanRepository()` or a
-/// future zero-cost-backend equivalent instead of `MockCleanRepository()`)
-/// is the entire migration path away from mock data — no screen changes.
+/// Single place every screen gets its repositories from.
+///
+/// `FlavorConfig.usesMockData` (true ONLY for the `demo` flavor) is the ONLY
+/// switch here — see lib/config/flavor.dart and the enforcing
+/// test/flavor_test.dart. Staging/production must never construct a
+/// `Mock*Repository`, per the real-Android-MVP milestone's explicit
+/// requirement that "no mock service is used in the staging build".
+///
+/// `whatsApp`/`notifications`/`safetyScore` do NOT yet have a Real
+/// implementation — they are not among the ten Workstreams of this
+/// milestone (see docs/product/sprint-log.md's real-Android-MVP entry).
+/// Rather than silently serving mock data as if it were real in a
+/// staging/production build, accessing them in a non-demo flavor throws
+/// immediately and loudly. This is intentional: a visible crash during
+/// development is far preferable to shipping simulated WhatsApp/notification/
+/// safety-score data disguised as a real result.
 class RepositoryProvider {
   RepositoryProvider._();
 
-  static final CleanRepository clean = MockCleanRepository();
-  static final ProtectRepository protect = MockProtectRepository();
-  static final WhatsAppRepository whatsApp = MockWhatsAppRepository();
-  static final NotificationsRepository notifications = MockNotificationsRepository();
-  static final SafetyScoreRepository safetyScore = MockSafetyScoreRepository();
+  static final CleanRepository clean =
+      FlavorConfig.usesMockData ? MockCleanRepository() : RealCleanRepository();
+  static final ProtectRepository protect =
+      FlavorConfig.usesMockData ? MockProtectRepository() : RealProtectRepository();
+
+  static WhatsAppRepository get whatsApp {
+    if (FlavorConfig.usesMockData) return MockWhatsAppRepository();
+    throw UnimplementedError(
+      "WhatsApp Security Center has no Real* implementation yet — it is out of "
+      "scope for the current real-Android-MVP milestone (see the ten Workstreams "
+      "in docs/product/sprint-log.md). Refusing to serve mock data in the "
+      "${FlavorConfig.label} flavor instead of silently faking a real result.",
+    );
+  }
+
+  static NotificationsRepository get notifications {
+    if (FlavorConfig.usesMockData) return MockNotificationsRepository();
+    throw UnimplementedError(
+      "Notifications has no Real* implementation yet — out of scope for the "
+      "current real-Android-MVP milestone. Refusing to serve mock data in the "
+      "${FlavorConfig.label} flavor.",
+    );
+  }
+
+  static SafetyScoreRepository get safetyScore {
+    if (FlavorConfig.usesMockData) return MockSafetyScoreRepository();
+    throw UnimplementedError(
+      "Safety Score has no Real* implementation yet — out of scope for the "
+      "current real-Android-MVP milestone. Refusing to serve mock data in the "
+      "${FlavorConfig.label} flavor.",
+    );
+  }
 }

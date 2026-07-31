@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "../data/models.dart";
 import "../data/repositories.dart";
+import "../data/repository_exceptions.dart";
 import "../widgets/common_widgets.dart";
 
 /// Shared implementation behind both the "Duplicate photos" and "Similar
@@ -17,26 +18,65 @@ class PhotoGroupsScreen extends StatefulWidget {
 
 class _PhotoGroupsScreenState extends State<PhotoGroupsScreen> {
   List<PhotoGroup>? _groups;
+  Object? _error;
   final Map<String, Set<String>> _selected = {}; // groupId -> set of photoIds selected for deletion
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_groups == null) _load();
+    if (_groups == null && _error == null) _load();
   }
 
   Future<void> _load() async {
+    setState(() => _error = null);
     final scenario = context.appState.scenario;
-    final groups = widget.similar
-        ? await RepositoryProvider.clean.getSimilarPhotoGroups(scenario)
-        : await RepositoryProvider.clean.getDuplicatePhotoGroups(scenario);
-    if (!mounted) return;
-    setState(() {
-      _groups = groups;
-      for (final g in groups) {
-        _selected[g.id] = g.photos.where((p) => !p.isBest).map((p) => p.id).toSet();
-      }
-    });
+    try {
+      final groups = widget.similar
+          ? await RepositoryProvider.clean.getSimilarPhotoGroups(scenario)
+          : await RepositoryProvider.clean.getDuplicatePhotoGroups(scenario);
+      if (!mounted) return;
+      setState(() {
+        _groups = groups;
+        for (final g in groups) {
+          _selected[g.id] = g.photos.where((p) => !p.isBest).map((p) => p.id).toSet();
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Widget _errorState() {
+    final error = _error;
+    if (error is PermissionDeniedException) {
+      return RepositoryErrorState(
+        title: const Bi("Photo access needed", "الوصول إلى الصور مطلوب"),
+        body: const Bi(
+          "GreenShield needs permission to see your photos to find duplicates. No photo ever leaves this device.",
+          "يحتاج GreenShield إلى إذن للوصول إلى صورك للعثور على المكررات. لا تغادر أي صورة هذا الجهاز أبدًا.",
+        ),
+        onRetry: _load,
+      );
+    }
+    if (error is LimitedAccessException) {
+      return RepositoryErrorState(
+        title: const Bi("Limited photo access", "وصول محدود للصور"),
+        body: const Bi(
+          "Only some photos were selected for GreenShield to access. Results below only cover those.",
+          "تم اختيار بعض الصور فقط لمنح GreenShield الوصول إليها. تغطي النتائج أدناه تلك الصور فقط.",
+        ),
+        onRetry: _load,
+      );
+    }
+    return RepositoryErrorState(
+      title: const Bi("Couldn't scan photos", "تعذّر فحص الصور"),
+      body: const Bi(
+        "Something went wrong while scanning your photo library. Please try again.",
+        "حدث خطأ أثناء فحص مكتبة الصور. يرجى المحاولة مرة أخرى.",
+      ),
+      onRetry: _load,
+    );
   }
 
   @override
@@ -45,7 +85,9 @@ class _PhotoGroupsScreenState extends State<PhotoGroupsScreen> {
     return GsSubScaffold(
       title: title,
       actions: const [],
-      body: _groups == null
+      body: _error != null
+          ? _errorState()
+          : _groups == null
           ? const LoadingList()
           : _groups!.isEmpty
               ? _EmptyState(similar: widget.similar)
