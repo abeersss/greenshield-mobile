@@ -39,9 +39,16 @@ from the same Pydantic models validated by the test suite).
 PYTHONPATH=. pytest -v
 ```
 
-32 tests, all real (no mocked analysis logic) — `tests/test_url_analysis.py`
+43 tests, all real (no mocked analysis logic) — `tests/test_url_analysis.py`
 and `tests/test_text_analysis.py` exercise the heuristic engines directly;
-`tests/test_api.py` exercises the full ASGI app via `TestClient`.
+`tests/test_api.py` exercises the full ASGI app via `TestClient`;
+`tests/test_redirect_resolver.py` exercises the SSRF-safety layer directly
+against real DNS resolution and real IP classification (added after a
+security review found this module — the one that stops the URL analyzer
+being used to probe internal networks — had zero test coverage; see
+`docs/security/real-android-mvp-security-review.md`). 88% statement
+coverage overall (`pytest --cov=app --cov-report=term-missing`); full
+breakdown in `docs/product/real-android-mvp-test-results-and-coverage.md`.
 
 ## What is real vs. a documented limitation right now
 

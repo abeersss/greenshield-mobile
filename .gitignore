@@ -29,6 +29,8 @@ build/
 
 # Test/coverage output
 coverage/
+coverage_html/
+.coverage
 *.log
 
 # Python

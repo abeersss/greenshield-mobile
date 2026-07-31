@@ -1,0 +1,100 @@
+GreenShield Mobile — Real Android build attempt log
+Environment: Claude Cowork cloud sandbox (session working on feature/real-android-mvp)
+Date: 2026-07-31
+
+GOAL: compile the Android app for real, generate a debug APK, per the product
+owner's explicit instruction to stop writing code until this is proven.
+
+=======================================================================
+STEP 1 — Obtain the Flutter SDK
+=======================================================================
+Prior sessions assumed this sandbox had no network route to Flutter/Android
+infrastructure at all. Re-tested from scratch this turn instead of relying
+on that assumption:
+
+$ curl -sI --max-time 5 https://github.com          -> HTTP/1.1 200 Connection Established
+$ curl -sI --max-time 5 https://raw.githubusercontent.com -> 200 (real content fetched)
+$ git clone --depth 1 --branch stable https://github.com/flutter/flutter.git
+  -> SUCCEEDED. Flutter SDK source tree (15,665 files) cloned to /tmp/flutter-test.
+
+So: GitHub itself IS reachable from this sandbox. This is new information
+versus what was assumed in earlier sessions.
+
+=======================================================================
+STEP 2 — Bootstrap the Flutter tool
+=======================================================================
+$ export PATH="/tmp/flutter-test/bin:$PATH"
+$ flutter --version
+
+Output:
+  Downloading Linux x64 Dart SDK from Flutter engine
+  0cd610717bde95fd88343c64f81c11ba4e5c0010...
+  curl: (56) CONNECT tunnel failed, response 403
+
+RESULT: FAILED. The `flutter` tool cannot even report its own version without
+first downloading the Dart SDK from Flutter's engine-artifact host
+(storage.googleapis.com). That host returns HTTP 403 from this sandbox's
+network egress proxy. Verified the resulting bin/cache/dart-sdk/ directory
+is empty (4.0K, no actual SDK contents) — the download did not partially
+succeed, it was rejected immediately.
+
+=======================================================================
+STEP 3 — Confirm this is a systemic block, not a one-off
+=======================================================================
+Direct HEAD requests to every host a real Android/Flutter build needs, run
+independently of the Flutter tool itself:
+
+  storage.googleapis.com  -> 403 Forbidden   (Flutter engine/Dart SDK artifacts)
+  dl.google.com            -> 403 Forbidden  (Android SDK components, sdkmanager)
+  maven.google.com         -> 403 Forbidden  (AndroidX / Google Gradle plugin deps)
+  repo.maven.apache.org    -> 403 Forbidden  (Maven Central — most Kotlin/Java deps)
+  repo1.maven.org          -> 403 Forbidden  (Maven Central mirror)
+  services.gradle.org      -> 403 Forbidden  (Gradle wrapper distribution)
+  plugins.gradle.org       -> 403 Forbidden  (Gradle plugin portal — AGP, etc.)
+
+For comparison, hosts this sandbox DOES allow (confirmed working elsewhere
+this session): registry.npmjs.org, pypi.org, files.pythonhosted.org,
+index.crates.io, proxy.golang.org, github.com/raw.githubusercontent.com.
+
+This is an explicit network allowlist enforced by the sandbox's outbound
+proxy (visible in this session's own environment variables — NO_PROXY only
+lists npm/pypi/crates/golang-proxy/anthropic.com; nothing Google- or
+Gradle-related is on it). It is not something fixable by writing different
+Dart/Kotlin/Gradle source code — no code change on my side can make a
+network host reachable that this sandbox's egress policy blocks.
+
+=======================================================================
+CONCLUSION
+=======================================================================
+Even setting aside Android-specific tooling entirely: the Flutter tool
+itself cannot run in this sandbox, at all, for any purpose (flutter --version,
+flutter pub get, flutter analyze, flutter test, flutter build apk all
+depend on the same Dart-SDK bootstrap step above). This means NONE of the
+Flutter-side verification this milestone needs — Android build, `flutter
+analyze`, the existing Dart widget/unit tests — can be executed inside this
+cloud sandbox, full stop. This is a harder limitation than previously
+documented (prior sessions believed only pub.dev/Android-SDK access were
+missing; the Dart SDK bootstrap itself is blocked too).
+
+The only Flutter/Android-adjacent thing this sandbox CAN do is static
+source review (reading the Dart/Kotlin, checking imports, checking Gradle
+insertion logic against hand-built fixtures) — which is what prior sessions
+did and honestly labeled "not compiled."
+
+The only real compiler this repo has access to for Android/Flutter is
+GitHub Actions CI (.github/workflows/ci.yml), which runs on GitHub-hosted
+runners with full, unrestricted access to pub.dev, Google's Maven repos,
+and the Android SDK. That job (`mobile-android-flavors`) already exists and
+already builds all three flavors' debug APKs. It has never actually run,
+because this branch (`feature/real-android-mvp`) has not been pushed — git
+push from this sandbox fails with "could not read Username for
+'https://github.com': terminal prompts disabled" (no git credentials are
+configured here).
+
+NEXT STEP THIS BLOCKS ON: getting this branch pushed to GitHub so CI can
+run for real and produce an actual compiled APK + build log. This requires
+either (a) the product owner pushing this branch themselves from a machine
+with their own GitHub credentials, or (b) the product owner supplying a
+way for this session to authenticate to GitHub (e.g. a personal access
+token). Nothing else in this milestone's Android-build requirement can be
+satisfied without clearing this blocker first.
