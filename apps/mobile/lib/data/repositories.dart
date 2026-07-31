@@ -132,7 +132,7 @@ class MockCleanRepository implements CleanRepository {
         phoneA: "+966 5X XXX 1122",
         nameB: "Ahmad Otaibi",
         phoneB: "+966 5X XXX 1122",
-        mergePreviewNote: const Bi(
+        mergePreviewNote: Bi(
           "Same phone number, similar name spelling — likely the same person.",
           "نفس رقم الهاتف مع اختلاف بسيط في تهجئة الاسم — على الأرجح نفس الشخص.",
         ),
@@ -146,7 +146,7 @@ class MockCleanRepository implements CleanRepository {
           phoneA: "+966 5X XXX 7788",
           nameB: "Sara Mohammed",
           phoneB: "+966 5X XXX 7788",
-          mergePreviewNote: const Bi(
+          mergePreviewNote: Bi(
             "Identical phone number, one contact has an email address the other is missing.",
             "نفس رقم الهاتف تمامًا، وأحد جهات الاتصال يحتوي على بريد إلكتروني غير موجود في الأخرى.",
           ),
@@ -159,7 +159,7 @@ class MockCleanRepository implements CleanRepository {
           phoneA: "+966 1X XXX 4400",
           nameB: "Khalid Trading",
           phoneB: "+966 1X XXX 4400",
-          mergePreviewNote: const Bi(
+          mergePreviewNote: Bi(
             "Business contact saved twice under slightly different names.",
             "جهة اتصال تجارية محفوظة مرتين بأسماء مختلفة قليلاً.",
           ),
@@ -305,15 +305,15 @@ class MockProtectRepository implements ProtectRepository {
     if (scenario == DemoScenario.suspiciousSms) {
       return _delay(const ScanFinding(
         id: "sms-scam",
-        title: const Bi("SMS analysis", "تحليل الرسالة النصية"),
+        title: Bi("SMS analysis", "تحليل الرسالة النصية"),
         risk: RiskLevel.high,
         confidence: ConfidenceLevel.high,
-        evidence: const [
+        evidence: [
           Bi('Claims your package is "held at customs" with a payment link', "يدّعي أن طردك \"محتجز في الجمارك\" مع رابط دفع"),
           Bi("Sender is a regular mobile number, not a shipping company shortcode", "المرسل رقم جوال عادي وليس رمز شركة شحن رسمي"),
           Bi("Creates urgency: '2 hours left'", "يخلق شعورًا بالإلحاح: \"تبقّت ساعتان فقط\""),
         ],
-        recommendedAction: const Bi(
+        recommendedAction: Bi(
           "Do not tap the link or enter payment details. Delete the message and block the sender.",
           "لا تضغط على الرابط ولا تُدخل بيانات الدفع. احذف الرسالة وحظر المُرسل.",
         ),
