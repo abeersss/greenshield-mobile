@@ -83,6 +83,63 @@ jobs:
         working-directory: apps/mobile
         run: flutter test
 
+  # Sprint 4 — offline demo prototype. android/ and web/ platform folders are
+  # intentionally NOT committed to the repo yet (native module work is still
+  # scoped for Sprint 6 per apps/mobile/android/README.md) — `flutter create`
+  # regenerates them fresh in each job below, matching whatever Flutter
+  # stable version this CI runner installs, so the built artifacts never
+  # drift from a hand-maintained/committed native scaffold. This sandbox
+  # cannot run the Flutter SDK at all (its network allowlist blocks
+  # Flutter's own download host), so these artifacts are how the product
+  # owner gets a runnable Web build and Android APK out of this prototype.
+  mobile-web-build:
+    name: Flutter Web build (demo preview artifact)
+    runs-on: ubuntu-latest
+    needs: [mobile-lint-test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Add web platform scaffolding
+        working-directory: apps/mobile
+        run: flutter create --platforms=web .
+      - name: Install deps
+        working-directory: apps/mobile
+        run: flutter pub get
+      - name: Build web (release)
+        working-directory: apps/mobile
+        run: flutter build web --release --base-href /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: greenshield-web-demo
+          path: apps/mobile/build/web
+          retention-days: 14
+
+  mobile-apk-debug:
+    name: Android debug APK (demo build)
+    runs-on: ubuntu-latest
+    needs: [mobile-lint-test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Add Android platform scaffolding
+        working-directory: apps/mobile
+        run: flutter create --platforms=android .
+      - name: Install deps
+        working-directory: apps/mobile
+        run: flutter pub get
+      - name: Build debug APK
+        working-directory: apps/mobile
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: greenshield-debug-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+
   sbom:
     name: SBOM generation
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
 name: greenshield_mobile
 description: "GreenShield Mobile — bilingual (Arabic/English) mobile cybersecurity and device-cleaning app."
 publish_to: "none"
-version: 0.1.0-sprint1
+version: 0.1.0-sprint4
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -10,6 +10,11 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
+    sdk: flutter
+  # SDK package (ships with Flutter itself, no pub.dev version resolution
+  # risk) used only for usePathUrlStrategy() so Flutter Web gets clean,
+  # bookmarkable per-screen URLs instead of "/#/...".
+  flutter_web_plugins:
     sdk: flutter
   # Pinned to whatever the Flutter SDK's own flutter_localizations requires
   # (checked against the CI runner's stable-channel SDK — see the CI job
@@ -25,3 +30,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/branding/
