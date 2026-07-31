@@ -15,8 +15,20 @@ Shared UI, navigation, localization, and orchestration logic for Android and iOS
 flutter pub get   # also runs gen-l10n because pubspec.yaml sets generate: true
 flutter analyze
 flutter test
-flutter run
+flutter run --dart-define=API_BASE_URL=http://localhost:8080
 ```
+
+## Configuration
+
+`API_BASE_URL` is the one domain-shaped value that lives in the mobile app itself — see `lib/config/app_config.dart` and `docs/product/domain-and-service-map.md`. It is never hardcoded; it's passed at build/run time, one value per environment:
+
+| Environment | `API_BASE_URL` |
+|---|---|
+| Local dev (against `docker-compose.dev.yml` or `nest start`) | `http://localhost:8080` |
+| Staging | `https://api-staging.greenshield.cyberabeer.com` |
+| Production | `https://api.greenshield.cyberabeer.com` |
+
+Every other public URL (privacy policy, terms, support, status page) is fetched at runtime from the API Gateway's `GET /config/app-links` once the screens that need them exist (Sprint 5+) — the app has no second hardcoded copy of those.
 
 ## Native platform folders
 

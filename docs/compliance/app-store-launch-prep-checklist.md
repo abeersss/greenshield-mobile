@@ -10,8 +10,10 @@
 |---|---|---|
 | Confirm the entity that will own the store accounts (individual "Dr. Abeer Saleh Alshammari" vs. a registered "Green Trust AI" company) | Risk R1. Every account below (Apple, Google, IAP/Play Billing merchant) is opened under this entity's name; changing it later means re-doing account setup | **Open — blocks the rest of this checklist** |
 | Trademark clearance on "GreenShield" | Risk R2. Public store listing makes the name public; cheaper to check before than to rename after | Open |
-| Privacy policy + Terms of Service hosted at a real URL | Both stores require a live URL at submission; source material already exists in `docs/privacy/privacy-impact-assessment.md` | Open — drafting not started |
-| Support email/contact and a landing page | Both stores ask for a support contact; a landing page is not strictly required but expected | Open |
+| Privacy policy + Terms of Service hosted at a real URL | Both stores require a live URL at submission | **URLs decided** — `https://cyberabeer.com/privacy` and `https://cyberabeer.com/terms` (see `docs/product/domain-and-service-map.md`), on the product owner's existing `cyberabeer.com` domain. Every place this repo needs these URLs (store listing fields, API responses) reads them from configuration — see the Gateway's `GET /config/app-links`. **Still open:** the actual legal-text content for those pages has not been drafted, and hosting them is the product owner's own web property, outside this repo. Source material for the privacy policy already exists in `docs/privacy/privacy-impact-assessment.md`. |
+| Support email/contact and a landing page | Both stores ask for a support contact | **URLs decided** — support portal at `https://support.cyberabeer.com`, support email `support@cyberabeer.com` (also `security@cyberabeer.com` and `privacy@cyberabeer.com` for their respective purposes). Content/portal setup is still outstanding, same caveat as above. |
+| Account deletion flow URL | Both stores require an accessible account-deletion path if accounts exist | **URL decided** — `https://cyberabeer.com/delete-account`. The in-app deletion flow itself is still Sprint 5+ per the roadmap; this is just the URL commitment. |
+| Security vulnerability disclosure page | Good practice / increasingly expected by both stores | **URL decided** — `https://cyberabeer.com/security`. Content not yet drafted. |
 
 ## 2. Developer accounts
 

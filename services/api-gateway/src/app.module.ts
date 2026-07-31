@@ -5,6 +5,7 @@ import { HealthController } from "./health/health.controller";
 import { AuthClientModule } from "./auth/auth-client.module";
 import { SessionController } from "./session/session.controller";
 import { MeController } from "./me/me.controller";
+import { AppLinksModule } from "./config/app-links.module";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { MeController } from "./me/me.controller";
       },
     ]),
     AuthClientModule,
+    AppLinksModule,
   ],
   controllers: [HealthController, SessionController, MeController],
 })

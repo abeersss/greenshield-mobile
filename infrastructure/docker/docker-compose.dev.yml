@@ -66,6 +66,12 @@ services:
     environment:
       PORT: 8080
       AUTH_SERVICE_URL: http://authentication:8081
+      # Public-facing link env vars (PRODUCT_WEBSITE_URL, SUPPORT_URL, etc. —
+      # see services/api-gateway/.env.example and
+      # docs/product/domain-and-service-map.md) are deliberately left unset
+      # here. Local dev has no real support/status page to link to, so
+      # GET /config/app-links correctly returns null for each of them rather
+      # than pointing at the production cyberabeer.com domain from a laptop.
     depends_on:
       - authentication
 
