@@ -71,7 +71,10 @@ class _WhatsAppSecurityScreenState extends State<WhatsAppSecurityScreen> {
                       children: [
                         Text(context.t(const Bi("Time to check your WhatsApp Linked Devices", "حان وقت مراجعة أجهزة واتساب المرتبطة")), style: Theme.of(context).textTheme.titleSmall),
                         Text(
-                          context.t(Bi("${s.deviceCount} device(s) linked" + (s.hasUnknownDevice ? " — 1 unrecognized" : ""), "${s.deviceCount} جهاز مرتبط" + (s.hasUnknownDevice ? " — جهاز واحد غير معروف" : ""))),
+                          context.t(Bi(
+                            "${s.deviceCount} device(s) linked${s.hasUnknownDevice ? " — 1 unrecognized" : ""}",
+                            "${s.deviceCount} جهاز مرتبط${s.hasUnknownDevice ? " — جهاز واحد غير معروف" : ""}",
+                          )),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -138,7 +141,7 @@ class _WhatsAppSecurityScreenState extends State<WhatsAppSecurityScreen> {
                               if (_linkController.text.trim().isEmpty) return;
                               setState(() => _checkingLink = true);
                               final finding = await RepositoryProvider.whatsApp.checkSuspiciousLink(_linkController.text.trim(), context.appState.scenario);
-                              if (!mounted) return;
+                              if (!context.mounted) return;
                               setState(() => _checkingLink = false);
                               Navigator.of(context).push(MaterialPageRoute(builder: (_) => ScanResultScreen(finding: finding)));
                             },

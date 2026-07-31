@@ -126,7 +126,7 @@ class MockCleanRepository implements CleanRepository {
     await Future.delayed(_networkDelay);
     if (scenario == DemoScenario.allSafe) return [];
     final pairs = [
-      ContactPair(
+      const ContactPair(
         id: "c1",
         nameA: "Ahmed Al-Otaibi",
         phoneA: "+966 5X XXX 1122",
@@ -140,7 +140,7 @@ class MockCleanRepository implements CleanRepository {
     ];
     if (scenario == DemoScenario.duplicateContactsFound) {
       pairs.add(
-        ContactPair(
+        const ContactPair(
           id: "c2",
           nameA: "Sara M.",
           phoneA: "+966 5X XXX 7788",
@@ -153,7 +153,7 @@ class MockCleanRepository implements CleanRepository {
         ),
       );
       pairs.add(
-        ContactPair(
+        const ContactPair(
           id: "c3",
           nameA: "Khalid Trading Co.",
           phoneA: "+966 1X XXX 4400",
@@ -303,7 +303,7 @@ class MockProtectRepository implements ProtectRepository {
   @override
   Future<ScanFinding> analyzeSms(String input, DemoScenario scenario) {
     if (scenario == DemoScenario.suspiciousSms) {
-      return _delay(ScanFinding(
+      return _delay(const ScanFinding(
         id: "sms-scam",
         title: const Bi("SMS analysis", "تحليل الرسالة النصية"),
         risk: RiskLevel.high,

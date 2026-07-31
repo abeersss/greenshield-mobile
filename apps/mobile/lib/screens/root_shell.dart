@@ -32,7 +32,7 @@ class _RootShellState extends State<RootShell> {
 
   @override
   Widget build(BuildContext context) {
-    final screens = const [
+    const screens = [
       HomeScreen(),
       CleanScreen(),
       ProtectScreen(),

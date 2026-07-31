@@ -72,7 +72,7 @@ class RealProtectRepository implements ProtectRepository {
     final limitations = (body["limitations"] as List).cast<String>();
     return ScanFinding(
       id: body["normalized_url"] as String? ?? "unknown",
-      title: Bi("Link analysis result", "نتيجة تحليل الرابط"),
+      title: const Bi("Link analysis result", "نتيجة تحليل الرابط"),
       risk: _riskFromSeverity(body["severity"] as String),
       confidence: _confidenceFromScore((body["confidence"] as num).toDouble()),
       evidence: evidenceList
@@ -98,7 +98,7 @@ class RealProtectRepository implements ProtectRepository {
     final limitations = (body["limitations"] as List).cast<String>();
     return ScanFinding(
       id: "text-${body["analysis_timestamp"]}",
-      title: Bi("Message analysis result", "نتيجة تحليل الرسالة"),
+      title: const Bi("Message analysis result", "نتيجة تحليل الرسالة"),
       risk: _riskFromSeverity(body["severity"] as String),
       confidence: _confidenceFromScore((body["confidence"] as num).toDouble()),
       evidence: evidenceList
@@ -117,7 +117,7 @@ class RealProtectRepository implements ProtectRepository {
   ScanFinding _networkErrorFinding(int statusCode) {
     return ScanFinding(
       id: "network-error-$statusCode",
-      title: Bi("Could not complete analysis", "تعذّر إكمال التحليل"),
+      title: const Bi("Could not complete analysis", "تعذّر إكمال التحليل"),
       risk: RiskLevel.unableToDetermine,
       confidence: ConfidenceLevel.low,
       evidence: [
@@ -126,7 +126,7 @@ class RealProtectRepository implements ProtectRepository {
           "أعادت خدمة التحليل استجابة غير متوقعة (HTTP $statusCode).",
         ),
       ],
-      recommendedAction: Bi(
+      recommendedAction: const Bi(
         "Check your connection and try again. Treat this link/message with caution until it can be analyzed.",
         "تحقق من اتصالك وحاول مرة أخرى. تعامل مع هذا الرابط/الرسالة بحذر حتى يتم تحليله.",
       ),

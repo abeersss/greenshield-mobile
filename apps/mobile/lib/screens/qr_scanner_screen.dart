@@ -26,7 +26,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   Future<void> _simulateScan() async {
     setState(() => _loading = true);
-    final payload = "https://bit.ly/gs-demo-qr";
+    const payload = "https://bit.ly/gs-demo-qr";
     final finding = await RepositoryProvider.protect.scanQrPayload(payload, context.appState.scenario);
     if (!mounted) return;
     setState(() => _loading = false);

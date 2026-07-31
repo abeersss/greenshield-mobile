@@ -45,7 +45,7 @@ class _SafetyScoreScreenState extends State<SafetyScoreScreen> {
                 SectionCard(
                   child: Column(
                     children: [
-                      Row(children: [const SimulatedTag(), const Spacer()]),
+                      const Row(children: [SimulatedTag(), Spacer()]),
                       const SizedBox(height: 8),
                       Text("$_score / 100", style: Theme.of(context).textTheme.headlineMedium),
                       const SizedBox(height: 4),

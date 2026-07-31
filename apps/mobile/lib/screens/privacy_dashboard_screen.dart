@@ -73,9 +73,9 @@ class _PrivacyDashboardScreenState extends State<PrivacyDashboardScreen> {
           ),
           SectionCard(
             title: context.t(const Bi("Legal", "الجوانب القانونية")),
-            child: Column(
+            child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 SelectableText("Privacy policy: https://cyberabeer.com/privacy"),
                 SizedBox(height: 4),
                 SelectableText("Terms: https://cyberabeer.com/terms"),

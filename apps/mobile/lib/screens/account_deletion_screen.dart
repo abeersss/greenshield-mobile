@@ -58,9 +58,9 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("• " + context.t(const Bi("Your account profile and sign-in credentials", "ملف حسابك وبيانات تسجيل الدخول"))),
-              Text("• " + context.t(const Bi("Saved scan history and safety score history", "سجل الفحوصات وسجل درجة الأمان المحفوظ"))),
-              Text("• " + context.t(const Bi("Any Premium subscription record (cancel billing separately via the App/Play Store)", "أي سجل اشتراك مميز (يجب إلغاء الفوترة بشكل منفصل عبر متجر التطبيقات)"))),
+              Text("• ${context.t(const Bi("Your account profile and sign-in credentials", "ملف حسابك وبيانات تسجيل الدخول"))}"),
+              Text("• ${context.t(const Bi("Saved scan history and safety score history", "سجل الفحوصات وسجل درجة الأمان المحفوظ"))}"),
+              Text("• ${context.t(const Bi("Any Premium subscription record (cancel billing separately via the App/Play Store)", "أي سجل اشتراك مميز (يجب إلغاء الفوترة بشكل منفصل عبر متجر التطبيقات)"))}"),
             ],
           ),
         ),

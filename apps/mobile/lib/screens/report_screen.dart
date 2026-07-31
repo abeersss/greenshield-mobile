@@ -50,7 +50,7 @@ class _ReportFormState extends State<ReportForm> {
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<Bi>(
-          value: _category,
+          initialValue: _category,
           decoration: InputDecoration(border: const OutlineInputBorder(), labelText: context.t(const Bi("Category", "الفئة"))),
           items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(context.t(c)))).toList(),
           onChanged: (v) => setState(() => _category = v ?? _category),
